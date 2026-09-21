@@ -32,7 +32,42 @@ def extract_json(text: str) -> dict[str, Any]:
                     return o
             except json.JSONDecodeError:
                 continue
+    fixed = repair_truncated(text)
+    if fixed is not None:
+        fixed["_truncated"] = True          # output hit the token cap; complete elements were salvaged
+        return fixed
     raise JSONExtractError(f"no JSON object in: {text[:200]!r}")
+
+
+def repair_truncated(text: str) -> dict[str, Any] | None:
+    """Recover a JSON object cut off mid-way (max_new_tokens): back off to the last complete '}', drop the dangling
+    comma, close the open brackets, parse. Returns None when nothing can be salvaged."""
+    start = text.find("{")
+    if start < 0:
+        return None
+    s = re.sub(r"```(?:json)?", "", text[start:])
+    ends = [m.start() for m in re.finditer(r"\}", s)]
+    for cut in reversed(ends[-60:]):
+        head = s[:cut + 1]; stack, in_str, esc = [], False, False
+        for ch in head:
+            if in_str:
+                if esc: esc = False
+                elif ch == "\\": esc = True
+                elif ch == '"': in_str = False
+                continue
+            if ch == '"': in_str = True
+            elif ch in "{[": stack.append("}" if ch == "{" else "]")
+            elif ch in "}]" and stack: stack.pop()
+        if in_str:
+            continue
+        cand = re.sub(r",\s*([}\]])", r"\1", head.rstrip().rstrip(",")) + "".join(reversed(stack))
+        try:
+            o = json.loads(cand)
+            if isinstance(o, dict) and o:
+                return o
+        except json.JSONDecodeError:
+            continue
+    return None
 
 
 def _first_balanced(text: str) -> str:
