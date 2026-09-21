@@ -174,6 +174,15 @@ VQAScore stays flat (all five arms within 0.83–0.85): the cultural repair cost
 the same edits cost a little on every metric (none significant): SDXL follows the image condition, not appended
 sentences, so textual repairs only perturb the reference-conditioned layout.
 
+**Curator failures (disclosed).** For 4 of the 50 prompts (S011, S027, S029, S044, on both generators) the Curator did not
+return a parsable Evidence Card: the LLM's JSON ran past the 2200-token cap and was truncated (three retries, `_loi` recorded
+in the unit and in `results/transcripts/<model>/<pid>.json`). The pipeline continued with the Preservation Card only, so on
+these units the Refiner's actions are prompt-explicit repairs without cultural evidence. They are included in every table
+above. Excluding them changes no conclusion: SAVIER − refs-only becomes ΔVCFS −3.0 / ΔCAIRE-VN −0.24 on SDXL (from −2.7 /
+−0.28) and ΔVCFS +0.8 / ΔCAIRE-VN +0.33 on FLUX (from +2.1 / +0.28); official VQAScore 0.813 / 0.842. The truncation is
+avoidable — a 1200-token cap yields identical cards on prompts that did parse and trims the degenerate continuations — and
+is fixed in the current code default; the affected units will be re-run.
+
 ### What the numbers say (insights, 50 prompts × 2 generators, one seed)
 
 1. **Reference photos carry the cultural-attribute gain; the agents decide *when* to intervene.** Over I0, refs-only
