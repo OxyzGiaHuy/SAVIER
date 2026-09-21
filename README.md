@@ -115,16 +115,16 @@ Independent evaluator Qwen2.5-VL-7B (blind to arm and order); contract `contract
 generation; 95% bootstrap CIs by prompt (2000 resamples). Full tables and every raw evaluator answer are in
 `results/metrics/` (`metrics_final_*` for the main arms, `metrics_abl_*` for the ablation controls).
 
-| generator | arm | CAIRE-VN² ↑ | CAIRE-CN² ↓ | VQAScore¹ ↑ | VCFS ↑ | CCR ↓ | NRG ↑ |
-|---|---|---:|---:|---:|---:|---:|---:|
-| SDXL 1.0 | A · prompt only | 2.66 | 2.46 | 0.720 | 52.9 | 20.8 | – |
-| SDXL 1.0 | I0 · refined prompt | 3.00 | 2.54 | 0.610 | 55.6 | 15.3 | – |
-| SDXL 1.0 | **I1 · SAVIER (ours)** | **3.36** | **2.36** | 0.694 | **69.6** | **15.2** | **41.3** [26.0, 56.8] |
-| SDXL 1.0 | Δ (I1 − I0) | +0.36 [−0.18, +0.88] | −0.18 [−0.62, +0.24] | +0.08 [−0.05, +0.21] | **+14.0** [+5.7, +21.7] | −0.2 [−6.2, +6.0] | |
-| FLUX.1-dev | A · prompt only | 2.50 | 2.54 | 0.670 | 44.8 | 13.3 | – |
-| FLUX.1-dev | I0 · refined prompt | 2.50 | 3.08 | 0.700 | 59.1 | 15.0 | – |
-| FLUX.1-dev | **I1 · SAVIER (ours)** | **3.00** | 2.88 | **0.767** | **67.3** | **14.2** | **22.8** [7.5, 37.3] |
-| FLUX.1-dev | Δ (I1 − I0) | **+0.50** [+0.10, +0.92] | −0.20 [−0.56, +0.16] | +0.07 [−0.02, +0.16] | **+8.3** [+0.9, +15.4] | −0.8 [−6.5, +5.0] | |
+| generator | arm | CAIRE-VN² ↑ | CAIRE-CN² ↓ | VQAScore¹ ↑ | Qwen P(Yes)³ ↑ | VCFS ↑ | CCR ↓ | NRG ↑ |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| SDXL 1.0 | A · prompt only | 2.66 | 2.46 | **0.861** | 0.722 | 52.9 | 20.8 | – |
+| SDXL 1.0 | I0 · refined prompt | 3.00 | 2.54 | 0.791 | 0.612 | 55.6 | 15.3 | – |
+| SDXL 1.0 | **I1 · SAVIER (ours)** | **3.36** | **2.36** | 0.805 | 0.694 | **69.6** | **15.2** | **41.3** [26.0, 56.8] |
+| SDXL 1.0 | Δ (I1 − I0) | +0.36 [−0.18, +0.88] | −0.18 [−0.62, +0.24] | +0.014 [−0.051, +0.078] | +0.08 | **+14.0** [+5.7, +21.7] | −0.2 [−6.2, +6.0] | |
+| FLUX.1-dev | A · prompt only | 2.50 | 2.54 | 0.832 | 0.669 | 44.8 | 13.3 | – |
+| FLUX.1-dev | I0 · refined prompt | 2.50 | 3.08 | **0.839** | 0.696 | 59.1 | 15.0 | – |
+| FLUX.1-dev | **I1 · SAVIER (ours)** | **3.00** | 2.88 | 0.833 | **0.767** | **67.3** | **14.2** | **22.8** [7.5, 37.3] |
+| FLUX.1-dev | Δ (I1 − I0) | **+0.50** [+0.10, +0.92] | −0.20 [−0.56, +0.16] | −0.006 [−0.046, +0.035] | +0.07 | **+8.3** [+0.9, +15.4] | −0.8 [−6.5, +5.0] | |
 
 Paired outcome of I1 vs I0 (NRG): SDXL 27 > 0 · 7 = 0 · **4 < 0** · 12 N/A (I0 already complete);
 FLUX 21 > 0 · 14 = 0 · **5 < 0** · 10 N/A. All 100 units were produced by the same final code version
@@ -133,8 +133,11 @@ When the Refiner returns no repair action (8 SDXL, 5 FLUX units), I1 is the refe
 P1 = P_ct — the arm's definition — rather than a fall-back to I0; an earlier build silently dropped the reference
 photos in that case, and this is corrected here for every such unit.
 
-¹ VQAScore here uses a Qwen2.5-VL-7B backbone (same question and P(Yes) formula as the paper, different
-model); it is comparable across arms in this table, not with numbers published for `clip-flant5-xxl`.
+¹ VQAScore is the **official implementation**: `t2v_metrics` with `clip-flant5-xxl` (Lin et al., 2024), default question
+"Does this figure show '{P0}'? Please answer yes or no.", P(Yes) on the English prompt. Scores are in `results/metrics/vqascore_official.json`.
+³ Qwen P(Yes): the same question and formula on Qwen2.5-VL-7B (our evaluator), kept as a secondary, cheaper variant. It is only
+moderately correlated with the official score (Pearson 0.50 on SDXL, 0.29 on FLUX over 250 images) and is more bimodal, so
+conclusions about prompt alignment are drawn from the official column.
 ² CAIRE (Yayavaram et al., EACL 2026) run with the authors' code, knowledge base and Qwen2.5-VL-7B scorer on the
 same 300 blinded images; culture labels `Vietnam, China, Japan, South Korea, Thailand, India, France, United States`;
 VN = relevance to Vietnam, CN = relevance to China (1–5). Paired ΔVN: SDXL 17 > 0 / 25 = 0 / 8 < 0; FLUX 16 / 27 / 7.
@@ -153,22 +156,23 @@ CIs and paired differences: `results/metrics/ablation_50.md`; images per prompt 
 
 | generator | arm | CAIRE-VN ↑ | CAIRE-CN ↓ | VQAScore ↑ | VCFS ↑ | CCR ↓ | NRG >0 / =0 / <0 |
 |---|---|---:|---:|---:|---:|---:|---|
-| SDXL 1.0 | I0 · refined prompt | 3.00 | 2.54 | 0.612 | 55.6 | 15.3 | – |
-| SDXL 1.0 | + reference (refs-only) | 3.64 | **2.30** | 0.713 | **72.3** | **14.2** | 29 / 6 / 3 |
-| SDXL 1.0 | + keep-only | **3.70** | **2.30** | **0.722** | 70.7 | **14.2** | 27 / 8 / 3 |
-| SDXL 1.0 | **+ SAVIER (ours)** | 3.36 | 2.36 | 0.694 | 69.6 | 15.2 | 27 / 7 / 4 |
-| FLUX.1-dev | I0 · refined prompt | 2.50 | 3.08 | 0.696 | 59.1 | 15.0 | – |
-| FLUX.1-dev | + reference (refs-only) | 2.72 | **2.80** | 0.713 | 65.3 | 16.8 | 19 / 13 / 8 |
-| FLUX.1-dev | + keep-only | 2.88 | 2.82 | 0.711 | 66.1 | 17.2 | 22 / 13 / 5 |
-| FLUX.1-dev | **+ SAVIER (ours)** | **3.00** | 2.88 | **0.767** | **67.3** | **14.2** | 21 / 14 / **5** |
+| SDXL 1.0 | I0 · refined prompt | 3.00 | 2.54 | 0.791 | 55.6 | 15.3 | – |
+| SDXL 1.0 | + reference (refs-only) | 3.64 | **2.30** | **0.817** | **72.3** | **14.2** | 29 / 6 / 3 |
+| SDXL 1.0 | + keep-only | **3.70** | **2.30** | 0.810 | 70.7 | **14.2** | 27 / 8 / 3 |
+| SDXL 1.0 | **+ SAVIER (ours)** | 3.36 | 2.36 | 0.805 | 69.6 | 15.2 | 27 / 7 / 4 |
+| FLUX.1-dev | I0 · refined prompt | 2.50 | 3.08 | 0.839 | 59.1 | 15.0 | – |
+| FLUX.1-dev | + reference (refs-only) | 2.72 | **2.80** | 0.837 | 65.3 | 16.8 | 19 / 13 / 8 |
+| FLUX.1-dev | + keep-only | 2.88 | 2.82 | **0.848** | 66.1 | 17.2 | 22 / 13 / 5 |
+| FLUX.1-dev | **+ SAVIER (ours)** | **3.00** | 2.88 | 0.833 | **67.3** | **14.2** | 21 / 14 / **5** |
 
-Paired SAVIER − refs-only (95% CI): FLUX ΔCAIRE-VN **+0.28 [+0.02, +0.56]**, ΔVQA +0.054 [−0.03, +0.12],
-ΔVCFS +2.1 [−3.9, +8.0], ΔCCR −2.7 [−8.0, +2.3]; SDXL ΔCAIRE-VN −0.28 [−0.58, +0.00], ΔVQA −0.019 [−0.05, +0.01],
-ΔVCFS −2.7 [−7.2, +1.4], ΔCCR +1.0 [−1.3, +4.0]. Reading: the reference photos carry most of the VCFS gain over I0
+Paired SAVIER − refs-only (95% CI): FLUX ΔCAIRE-VN **+0.28 [+0.04, +0.54]**, ΔVQAScore −0.004 [−0.036, +0.032],
+ΔVCFS +2.1 [−4.0, +8.2], ΔCCR −2.7 [−8.3, +2.7]; SDXL ΔCAIRE-VN −0.28 [−0.58, +0.02], ΔVQAScore −0.013 [−0.032, +0.004],
+ΔVCFS −2.7 [−7.4, +1.3], ΔCCR +1.0 [−1.3, +3.7]. Reading: the reference photos carry most of the VCFS gain over I0
 on both generators. On FLUX the Observer/Refiner pair adds on top of them — cultural relevance (CAIRE-VN, the one
-difference significant at 95%), prompt fidelity (VQAScore), fewer confusables (CCR) and fewer regressions
-(NRG < 0: 5 vs 8). On SDXL the same edits cost a little on every metric (none significant): SDXL follows the image
-condition, not appended sentences, so textual repairs only perturb the reference-conditioned layout.
+difference significant at 95%), fewer confusables (CCR) and fewer regressions (NRG < 0: 5 vs 8) — while official
+VQAScore stays flat (all five arms within 0.83–0.85): the cultural repair costs nothing in prompt alignment. On SDXL
+the same edits cost a little on every metric (none significant): SDXL follows the image condition, not appended
+sentences, so textual repairs only perturb the reference-conditioned layout.
 
 ### What the numbers say (insights, 50 prompts × 2 generators, one seed)
 
@@ -185,9 +189,11 @@ condition, not appended sentences, so textual repairs only perturb the reference
    already complete — the profile of a repair step that should be gated by its own gap size. On SDXL the picture
    inverts: the more items are missing, the more the IP-Adapter alone helps and the more textual additions dilute it.
    SDXL follows the image condition, not appended sentences; FLUX (T5 encoder, 512 tokens) reads them.
-2. **The agents protect the prompt while the reference pulls the image toward the photo.** For prompts whose I0 had
-   VQAScore < 0.5, FLUX refs-only stays at 0.37 while SAVIER recovers to 0.53 (n=13); overall FLUX VQAScore
-   0.696 → 0.767 for SAVIER vs 0.713 for refs-only. This is the Preservation Card + P0-verbatim design doing its job.
+2. **Cultural repair does not trade away prompt alignment.** With the official VQAScore (clip-flant5-xxl) every arm sits in
+   a narrow band — SDXL 0.79–0.86, FLUX 0.83–0.85 — and SAVIER is within ±0.015 of refs-only on both generators. The
+   P0-verbatim + Preservation Card design keeps the prompt intact while VCFS and CAIRE move. (The Qwen P(Yes) variant
+   showed a +0.05 gain on FLUX that the official metric does not confirm; we report the official number and keep Qwen as a
+   secondary column.)
 3. **Confusables are removed by evidence, not by photos alone.** Among FLUX prompts with a confusable in I0 (n=16),
    mean CCR goes 47 → 38 with refs-only and → 32 with SAVIER; SAVIER clears all confusables in 4 prompts, refs-only
    in 2. On SDXL the two are tied (38 vs 32, 4 vs 5).
