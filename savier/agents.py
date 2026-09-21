@@ -216,17 +216,50 @@ def refiner(llm, tr, pid, prompt_en, expansion, cards, report, i0, log=print) ->
     return d
 
 
+_CONNECT = r"(?:with|and|or|of|a|an|the|known as|called|featuring|such as|like|including|in|on|at|by|for|from|to|as)"
+
+def don_cau(t: str) -> str:
+    """Syntactic cleanup after phrase deletion: bỏ liên từ/giới từ mồ côi trước dấu câu, dấu lặp, ngoặc/ngoặc kép rỗng, khoảng trắng.
+    Lặp tới khi ổn định. Đây là sửa văn bản thuần, không thêm nội dung."""
+    prev = None
+    while prev != t:
+        prev = t
+        t = re.sub(r"\(\s*\)|\[\s*\]|\"\s*\"|'\s*'|“\s*”", "", t)
+        t = re.sub(r"[\"“]\s*[,;:.]*\s*[\"”]", "", t)                                  # '","' ngoặc kép chỉ chứa dấu
+        t = re.sub(r"\s*,\s*(?=[,.;:])", "", t)                                   # ",," ", ." ", ;"
+        t = re.sub(r"\b" + _CONNECT + r"\s*(?=[,.;:)\"”])", "", t, flags=re.I)  # "with," "and." "a called ,"
+        t = re.sub(r"\b" + _CONNECT + r"\s+" + _CONNECT + r"\s*(?=[,.;:])", "", t, flags=re.I)
+        t = re.sub(r"(?<=[,;:])\s*(?:\"|”)\s*(?=[,.;])", "", t)                 # ',",' -> ','
+        t = re.sub(r"\b(?:called|known as|such as|featuring|including|like)\s+(?=(?:is|are|was|were|has|have|stands|sits|standing|sitting|wearing|holding|with|and|in|on|at|while)\b)", "", t, flags=re.I)
+        t = re.sub(r"\s+([,.;:])", r"\1", t); t = re.sub(r"([,.;:])(?=[A-Za-z])", r"\1 ", t)
+        t = re.sub(r"\s{2,}", " ", t).strip()
+        t = re.sub(r"^[,;:.\s]+", "", t)
+    return t
+
+def xoa_cum(mo_rong: str, drop: list[str]) -> str:
+    """Delete a noisy Culture-TRIP phrase at CLAUSE level: mở rộng cụm tới liên từ/giới từ đứng ngay trước nó ("known as", "with",
+    "such as", "and"...) rồi xoá, sau đó don_cau(). Chỉ đụng phần mở rộng, không đụng P0."""
+    for x in drop or []:
+        i = mo_rong.lower().find(x.lower())
+        if i < 0: continue
+        j = i + len(x)
+        m = re.search(r"(?:,\s*)?(?:\b(?:known as|called|such as|like|featuring|including|with|and|or|of|in|on|at)\s+)?(?:a|an|the)?\s*$", mo_rong[:i], flags=re.I)
+        if m and m.group(0).strip(): i = m.start()
+        mo_rong = mo_rong[:i] + " " + mo_rong[j:]
+    return don_cau(mo_rong)
+
+MALFORMED = re.compile(r"(,\s*,|\(\s*\)|\"\s*,|\ba called\b|\b(?:with|and|or|of|the|a|an|known as)\s*[,.;]|\s,\s|\b(?:called|known as|such as)\s+(?:is|are|was|were|standing|sitting)\b)")
+def loi_cu_phap(t: str) -> list[str]:
+    return [m.group(0).strip() for m in MALFORMED.finditer(t)]
+
+
 def build_P1(p_ct: str, p0: str, actions: list[str], card: dict, drop: list[str]) -> str:
     """P1 = P0 verbatim + (expansion minus dropped phrases) + preserve clause naming the card's supporting
     objects + <=3 positive repair actions. No negative prompt anywhere."""
     if not actions:
         return p_ct
     if p_ct.startswith(p0) and drop:
-        exp = p_ct[len(p0):]
-        for x in drop:
-            i = exp.lower().find(x.lower())
-            if i >= 0: exp = exp[:i] + exp[i + len(x):]
-        p_ct = p0 + " " + " ".join(exp.replace(" ,", ",").replace(" .", ".").split())
+        p_ct = p0 + " " + xoa_cum(p_ct[len(p0):], drop)   # clause-level deletion + syntactic cleanup
     keep = [str(x).strip() for k in ("supporting_objects", "background_and_scene") for x in (card.get(k) or [])
             if re.search(r"[A-Za-z]", str(x)) and not re.search(r"[ăâđêôơưàáảãạ]", str(x).lower())]
     keep_clause = f" Keep clearly visible: {'; '.join(dict.fromkeys(keep))}." if keep else ""
