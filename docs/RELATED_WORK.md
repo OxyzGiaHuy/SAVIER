@@ -12,7 +12,7 @@ Mốc tra cứu: 2026-09-16 (HANDOFF §3j) và 2026-09-19 (kiểm tên metric t�
 | **Culture-TRIP** — Jeong et al., NAACL 2025 | arXiv 2502.16902 · `Kakaomacao/Culture-TRIP` | Nền tinh chỉnh prompt: `data/culture_trip/<pid>.json` → P_ct → I0 (arm "refined prompt") | Điểm yếu nêu được một câu: vòng tinh chỉnh chấm **prompt**, không nhìn **ảnh** → SAVIER chèn tầng quan sát ảnh phía sau. Chạy với qwen2.5:14b thay llama3:70b (khai báo Limitations). R **không đọc** phần mở rộng Culture-TRIP làm bằng chứng vì nó nhiễu (S011 "Chinese opera", S039 "Taj Mahal", S016 "Borneo"). |
 | **T2I-Copilot** — Chen et al., ICCV 2025 | arXiv 2507.20536 · MIT | Khung 3 agent một backbone (interpret / generate / evaluate) → C/O/R; ý "prompt-blind" Observer; ablation của họ (bỏ Quality Evaluator chỉ mất 0,008) là lý do ta bỏ gate và vòng lặp | 17/09: bỏ KB tay, dựng lại theo khung này (LOOP_v2.md). |
 | **IP-Adapter (Plus ViT-H)** — Ye et al., 2023 | arXiv 2308.06721 · `h94/IP-Adapter` | Điều kiện ảnh tham chiếu cho SDXL; XLabs `flux-ip-adapter` cho FLUX | Thay img2img (0,35/0,60 không đổi được định danh vật) bằng cùng seed + IP-Adapter. |
-| **SDXL 1.0** — Podell et al., 2023 | arXiv 2307.01952 | Generator 1 (fp16 VAE fix, DPM++ 2M Karras, compel >77 token) | |
+| **SDXL 1.0** — Podell et al., 2023 | arXiv 2307.01952 | Generator 1 (fp16 VAE fix, DPM++ 2M Karras, guidance 6.5, compel > 75 tokens) | |
 | **FLUX.1-dev** — Black Forest Labs, 2024 | HF model card | Generator 2 (T5 512 token đọc được câu thêm — giải thích vì sao agent chỉ có gain trên FLUX) | |
 | **Mistral Small 3.1 24B** — Mistral AI, 2025 | mistral.ai | Backbone duy nhất cho C/O/R | |
 | **Qwen2.5-VL-7B** — Bai et al., 2025 | arXiv 2502.13923 | Evaluator độc lập (≠ backbone agent), VQAScore-variant, RRR | |

@@ -54,7 +54,8 @@ def run(llm, gen, prompts: dict, ids: list[str], wiki: dict, ct_dir, out_dir, re
         p1 = build_P1(p_ct, p0, actions, cards["prompt_preservation"], gap["drop_phrases"])
         tr.log(pid, "P1", "prompt", "(P1 = P0 verbatim + trimmed expansion + Keep clause + <=3 actions; no negative prompt)", "", {"P1": p1})
         refs = reference_images(refs_dir, pid)
-        i1 = gen.generate(p1, seed, d / "I1.png", refs=refs) if actions else i0
+        # the reference photographs are applied in every case; with no repair action P1 = P_ct (README, "no-op")
+        i1 = gen.generate(p1, seed, d / "I1.png", refs=refs) if (actions or refs) else i0
         images = {"A": a, "I0": i0, "I1": i1}
         if text_only_arm and actions:
             images["I1_text_only"] = gen.generate(p1, seed, d / "I1_text_only.png")

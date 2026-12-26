@@ -48,7 +48,8 @@ P1 + reference photos ──► G (same seed) ──► I1                (arm C
 
 All three agents run on **Mistral-Small-3.1-24B-Instruct** with different system prompts (`savier/llm.py`,
 `savier/agents.py`). Generators (`savier/generators.py`): SDXL 1.0 base (DPM++ 2M Karras, 30 steps,
-CFG 5, compel for prompts > 77 CLIP tokens, IP-Adapter Plus ViT-H with two photos, scale 0.5) and
+guidance 6.5, fp16 weights and fp16-fix VAE; prompts of at most 75 CLIP tokens are passed as plain text,
+longer ones are embedded with compel; IP-Adapter Plus ViT-H with two photos, scale 0.5) and
 FLUX.1-dev (28 steps, guidance 3.5, T5 `max_sequence_length=512`, XLabs IP-Adapter with one photo, scale
 0.6). **No negative prompt is used in any arm.** Same seed for A, I0 and I1.
 
@@ -195,6 +196,26 @@ python scripts/run_savier.py --ids S001,S002,S003 --backend flux --refs-dir /pat
 python scripts/eval_metrics.py --run SDXL=runs/sdxl --run FLUX.1-dev=runs/flux -o runs/metrics
 python scripts/grid_models.py --run SDXL=runs/sdxl --run FLUX.1-dev=runs/flux -o runs/grid.png --cell 1024
 ```
+
+### Environment and reproducing the released images
+
+The images in `results/` were generated on one NVIDIA A100 80 GB with Python 3.12, torch 2.6.0+cu124,
+diffusers 0.40.0 and transformers 5.17.0. `requirements.txt` pins this set. `savier/generators.py` follows the
+sampling path of that run. Re-run with seed 5000 on all 50 prompts, it regenerates arm A to a median mean
+absolute pixel difference of 1.4 (max 4.8, on 0-255) and I0 to a median of 1.9 (max 10.2) from the released
+files; the remainder is numerical noise between machines and library builds. The two reference-conditioned
+arms are reproduced less tightly (median 6.1 for refs-only and 5.0 for I1, with 11 and 16 prompts above 8):
+IP-Adapter conditioning is more sensitive to such noise, and some released I1 images come from a later re-run
+whose final prompt is not the one stored in the transcript. Three details matter and are easy to lose:
+
+- SDXL guidance is 6.5 (an earlier version of this README and of the paper said 5.0).
+- A prompt of at most 75 CLIP tokens is passed as plain text, so its unconditional embedding is all zeros;
+  only longer prompts go through compel.
+- For long prompts the empty-prompt embedding is brought to the same length by repeating its last token.
+  compel releases whose own padding helper works for SDXL (<= 2.2.1) pad differently, which changes I0;
+  the generator therefore never calls that helper.
+
+FLUX.1-dev is gated on Hugging Face: accept its licence and set `HF_TOKEN` before running `--backend flux`.
 
 `--refs-dir` expects `selected/<prompt_id>/` (photos used for conditioning) and `candidates/<prompt_id>/`
 (held-out photos used only by the evaluator). Mistral-Small-3.1-24B (~48 GB bf16) and SDXL fit together on

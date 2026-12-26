@@ -1,8 +1,12 @@
-torch>=2.6
-transformers>=4.51
-diffusers>=0.32
+# Versions the released images were generated and re-checked with (Python 3.12, CUDA 12.4):
+#   pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0
+transformers==5.17.0
+diffusers==0.40.0
+compel==2.6.0
 accelerate
-compel>=2.0
+sentencepiece
+protobuf
 pillow
 numpy
 huggingface_hub
